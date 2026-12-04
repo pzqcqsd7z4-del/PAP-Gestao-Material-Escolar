@@ -1,0 +1,24 @@
+# Build
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+artifacts/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.cache
+*.pdb
+*.log
+
+# User-specific settings
+*.userosscache
+*.sln.docstates
+
+# NuGet
+*.nupkg
+packages/
