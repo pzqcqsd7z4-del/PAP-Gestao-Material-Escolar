@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Controls.Primitives;
 
 namespace SRGMEE.Desktop;
 
@@ -231,7 +232,7 @@ public partial class MainWindow : Window
         root.Children.Add(StepCard());
         var layout = new Grid { Margin = new Thickness(0, 18, 0, 0) };
         layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
-        layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) };
+        layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var form = new StackPanel { Margin = new Thickness(0, 0, 18, 0) };
         form.Children.Add(PanelCard("Dados de utilização", new UIElement[]
         {
