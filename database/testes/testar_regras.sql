@@ -3,10 +3,13 @@
 -- Correr DEPOIS dos scripts 01 a 05 (usa os dados de exemplo).
 -- As linhas "ESPERADO" dizem o resultado certo de cada passo.
 -- =====================================================================
+-- Garante que os acentos são lidos corretamente, seja qual for o cliente.
+SET NAMES utf8mb4;
+
 USE srgmee;
 
 -- 1) Professor cria requisição com 2 tablets e 1 projetor.
-CALL sp_criar_requisicao(2, 'Aula de Física', NULL, DATE_ADD(CURRENT_DATE, INTERVAL 3 DAY),
+CALL sp_criar_requisicao(2, 'Aula de Física', 'Laboratório 3', NULL, CURRENT_DATE, DATE_ADD(CURRENT_DATE, INTERVAL 3 DAY),
      '[{"equipamento_id":2,"quantidade":2},{"equipamento_id":3,"quantidade":1}]', @num);
 SELECT @num AS numero_criado;                      -- ESPERADO: REQ-<ano>-0157 em 2026 / REQ-<ano>-0001 noutro ano
 SET @req = (SELECT id FROM requisicoes WHERE numero = @num);

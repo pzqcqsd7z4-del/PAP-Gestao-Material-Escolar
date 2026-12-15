@@ -5,6 +5,9 @@
 -- ATENÇÃO: este script APAGA a base de dados srgmee se ela já existir.
 -- =====================================================================
 
+-- Garante que os acentos são lidos corretamente, seja qual for o cliente.
+SET NAMES utf8mb4;
+
 DROP DATABASE IF EXISTS srgmee;
 CREATE DATABASE srgmee
     CHARACTER SET utf8mb4
@@ -78,6 +81,7 @@ CREATE TABLE requisicoes (
     numero                   VARCHAR(20)  NOT NULL,     -- ex.: REQ-2026-0142
     professor_id             INT UNSIGNED NOT NULL,
     finalidade               VARCHAR(255) NOT NULL,
+    local_utilizacao         VARCHAR(120) NULL,         -- ex.: Sala 12 · Bloco B
     observacoes              TEXT         NULL,
     estado                   ENUM(
                                  'PENDENTE',
@@ -90,6 +94,7 @@ CREATE TABLE requisicoes (
                                  'RECUSADA'
                              ) NOT NULL DEFAULT 'PENDENTE',
     data_criacao             DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    data_recolha             DATE         NULL,          -- quando o professor quer levantar
     data_prevista_devolucao  DATE         NOT NULL,
     data_entrega             DATETIME     NULL,
     data_devolucao           DATETIME     NULL,

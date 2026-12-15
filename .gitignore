@@ -22,3 +22,6 @@ artifacts/
 # NuGet
 *.nupkg
 packages/
+
+# Configuração local com a palavra-passe do MySQL (nunca enviar para o GitHub)
+appsettings.local.json

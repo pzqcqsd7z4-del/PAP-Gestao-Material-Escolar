@@ -7,11 +7,14 @@
 -- Mude ou desative estas contas antes de usar a aplicação a sério.
 -- =====================================================================
 
+-- Garante que os acentos são lidos corretamente, seja qual for o cliente.
+SET NAMES utf8mb4;
+
 USE srgmee;
 
 INSERT INTO utilizadores (id, nome, email, password_hash, perfil) VALUES
     (1, 'Administrador SRGMEE', 'admin@escola.pt',     '$2b$11$EV/sYE8qhPGiCHnR/7mdC.E1etjmuwF6LUAdy0YRk8PCqyTkrvw5i', 'ADMINISTRADOR'),
-    (2, 'Professor de Teste',   'professor@escola.pt', '$2b$11$EV/sYE8qhPGiCHnR/7mdC.E1etjmuwF6LUAdy0YRk8PCqyTkrvw5i', 'PROFESSOR');
+    (2, 'Mariana Silva',   'professor@escola.pt', '$2b$11$EV/sYE8qhPGiCHnR/7mdC.E1etjmuwF6LUAdy0YRk8PCqyTkrvw5i', 'PROFESSOR');
 
 INSERT INTO categorias (id, nome) VALUES
     (1, 'Portáteis'),

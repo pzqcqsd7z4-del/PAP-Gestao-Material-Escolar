@@ -7,5 +7,18 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>SRGMEE.Desktop</RootNamespace>
     <AssemblyName>SRGMEE.Desktop</AssemblyName>
+    <!-- Permite compilar (não executar) fora do Windows, por exemplo em verificações automáticas. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SRGMEE.Data\SRGMEE.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Modelo da configuração (vai para o GitHub, sem palavra-passe). -->
+    <None Update="appsettings.example.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Configuração real com a palavra-passe do MySQL (fica só neste PC, está no .gitignore). -->
+    <None Include="appsettings.local.json" Condition="Exists('appsettings.local.json')" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

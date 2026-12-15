@@ -14,11 +14,13 @@ Scripts para criar a base de dados `srgmee` em **MySQL 8.0.16 ou superior**.
 
 No **MySQL Workbench**: abra cada ficheiro por ordem (File → Open SQL Script) e carregue no raio ⚡ para executar.
 
-Na linha de comandos (PowerShell, dentro da pasta `database`):
+Na linha de comandos (dentro da pasta `database`; o `mysql` tem de estar no PATH). Usa-se `cmd` porque o PowerShell 5.1 estraga os acentos quando envia ficheiros para outros programas:
 
 ```powershell
-Get-Content 01_criar_tabelas.sql, 02_procedimentos.sql, 03_dados_exemplo.sql, 04_utilizador_aplicacao.sql, 05_vistas.sql | mysql -u root -p
+cmd /c "copy /b 01_criar_tabelas.sql+02_procedimentos.sql+03_dados_exemplo.sql+04_utilizador_aplicacao.sql+05_vistas.sql tudo.sql >nul && mysql --default-character-set=utf8mb4 -u root -p < tudo.sql && del tudo.sql"
 ```
+
+Cada script começa com `SET NAMES utf8mb4` para que os acentos (Portátil, Áudio, mensagens de erro) fiquem corretos.
 
 ## Contas de teste
 
@@ -38,7 +40,7 @@ Palavra-passe de ambas: `Demo#2026` (guardada como hash BCrypt).
   - `qtd_reservada`: requisições aprovadas ainda por entregar.
   - `qtd_em_uso`: entregues e ainda por devolver.
   - `qtd_disponivel`: calculada automaticamente (existente − reservada − em uso). A base de dados não deixa que fique negativa.
-- `requisicoes` e `requisicao_itens`: cada requisição e as linhas do carrinho.
+- `requisicoes` e `requisicao_itens`: cada requisição (finalidade, local, datas de recolha e devolução) e as linhas do carrinho.
 - `requisicao_historico`: cada mudança de estado, quem a fez e quando.
 - `movimentos_stock`: cada entrada, abate, reserva, libertação, entrega e devolução.
 
@@ -54,7 +56,7 @@ Palavra-passe de ambas: `Demo#2026` (guardada como hash BCrypt).
 | `sp_devolver_requisicao` | admin | ENTREGUE → DEVOLVIDA | em uso → disponível |
 | `sp_ajustar_stock` | admin | — | ENTRADA ou ABATE de unidades |
 
-`sp_criar_requisicao` recebe o carrinho em JSON, por exemplo
+`sp_criar_requisicao(professor, finalidade, local, observações, data_recolha, data_devolução, itens, @numero)` recebe o carrinho em JSON, por exemplo
 `'[{"equipamento_id": 2, "quantidade": 2}, {"equipamento_id": 3, "quantidade": 1}]'`,
 e devolve o número gerado (`REQ-2026-0157`) no último parâmetro.
 

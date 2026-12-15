@@ -10,6 +10,9 @@
 -- mensagem em português, que a aplicação pode mostrar ao utilizador.
 -- =====================================================================
 
+-- Garante que os acentos são lidos corretamente, seja qual for o cliente.
+SET NAMES utf8mb4;
+
 USE srgmee;
 
 DROP PROCEDURE IF EXISTS sp_criar_requisicao;
@@ -53,7 +56,9 @@ END$$
 CREATE PROCEDURE sp_criar_requisicao(
     IN  p_professor_id            INT UNSIGNED,
     IN  p_finalidade              VARCHAR(255),
+    IN  p_local_utilizacao        VARCHAR(120),
     IN  p_observacoes             TEXT,
+    IN  p_data_recolha            DATE,
     IN  p_data_prevista_devolucao DATE,
     IN  p_itens                   JSON,
     OUT p_numero                  VARCHAR(20)
@@ -76,6 +81,9 @@ BEGIN
     END IF;
     IF p_data_prevista_devolucao IS NULL OR p_data_prevista_devolucao < CURRENT_DATE THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'A data prevista de devolução não pode ser anterior a hoje.';
+    END IF;
+    IF p_data_recolha IS NOT NULL AND (p_data_recolha < CURRENT_DATE OR p_data_recolha > p_data_prevista_devolucao) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'A data de recolha tem de ser entre hoje e a data de devolução.';
     END IF;
     IF p_itens IS NULL OR JSON_LENGTH(p_itens) = 0 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'O carrinho está vazio.';
@@ -122,8 +130,9 @@ BEGIN
 
     SET p_numero = CONCAT('REQ-', v_ano, '-', LPAD(v_seguinte, 4, '0'));
 
-    INSERT INTO requisicoes (numero, professor_id, finalidade, observacoes, data_prevista_devolucao)
-    VALUES (p_numero, p_professor_id, TRIM(p_finalidade), p_observacoes, p_data_prevista_devolucao);
+    INSERT INTO requisicoes (numero, professor_id, finalidade, local_utilizacao, observacoes, data_recolha, data_prevista_devolucao)
+    VALUES (p_numero, p_professor_id, TRIM(p_finalidade), NULLIF(TRIM(p_local_utilizacao), ''), NULLIF(TRIM(p_observacoes), ''),
+            p_data_recolha, p_data_prevista_devolucao);
     SET v_req_id = LAST_INSERT_ID();
 
     INSERT INTO requisicao_itens (requisicao_id, equipamento_id, quantidade)

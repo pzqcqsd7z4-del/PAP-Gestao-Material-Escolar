@@ -9,6 +9,9 @@
 -- palavra-passe forte e NÃO a envie para o GitHub.
 -- =====================================================================
 
+-- Garante que os acentos são lidos corretamente, seja qual for o cliente.
+SET NAMES utf8mb4;
+
 USE srgmee;
 
 DROP USER IF EXISTS 'srgmee_app'@'localhost';
