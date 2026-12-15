@@ -127,21 +127,18 @@ function FecharMensagem($titulo) {
         $caixa = $script:janela.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, $titulo)))
         if (-not $caixa) { $caixa = $AE::RootElement.FindFirst($TS::Children, (New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, $titulo))) }
         if ($caixa -and $caixa.Current.ControlType -eq $CT::Window) {
-            $textos = $caixa.FindAll($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::Text)))
-            $mensagem = ($textos | ForEach-Object { $_.Current.Name }) -join " "
-            Captura ("mensagem-" + ($titulo -replace '[^A-Za-z]', ''))
+            # Nesta caixa os textos e o botão OK aparecem como painéis: ler todos os nomes.
+            $elementos = @($caixa.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition))
+            $mensagem = ($elementos | ForEach-Object { $_.Current.Name } | Where-Object { $_ -and $_ -notmatch '^(OK|&OK|Ok)$' }) -join " "
             Write-Host "Mensagem «$titulo»: $mensagem"
-            # Fecha com o botão OK; se não for encontrado, Enter (botão predefinido).
-            $ok = $caixa.FindAll($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::Button))) |
-                Where-Object { $_.Current.Name -match '^(OK|&OK|Ok)$' } | Select-Object -First 1
+            Captura ("mensagem-" + ($titulo -replace '[^A-Za-z]', ''))
+            # Fecha com o OK se for clicável; senão Enter (a caixa está ativa e OK é o predefinido).
+            $ok = $elementos | Where-Object { $_.Current.Name -match '^(OK|&OK|Ok)$' } | Select-Object -First 1
+            $fechou = $false
             if ($ok) {
-                $ok.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-            } else {
-                $caixa.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
-                    ForEach-Object { Write-Host ("  elemento: {0} «{1}»" -f $_.Current.ControlType.ProgrammaticName, $_.Current.Name) }
-                $caixa.SetFocus()
-                [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+                try { $ok.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); $fechou = $true } catch { }
             }
+            if (-not $fechou) { [System.Windows.Forms.SendKeys]::SendWait("{ENTER}") }
             Start-Sleep -Milliseconds 700
             return $mensagem
         }
