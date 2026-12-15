@@ -1,6 +1,8 @@
 # SRGMEE — Sistema de Requisição e Gestão de Material Eletrónico Escolar
 
-Aplicação desktop para Windows, desenvolvida em C# com WPF (.NET 8), para apoiar a gestão do inventário e das requisições de material eletrónico escolar.
+Aplicação desktop para Windows, desenvolvida em C# com WPF (.NET 8) e base de dados MySQL, para apoiar a gestão do inventário e das requisições de material eletrónico escolar.
+
+A documentação completa do projeto (requisitos, permissões, regras de stock e etapas) está no repositório [pap-](https://github.com/pzqcqsd7z4-del/pap-).
 
 ## Estado atual
 
@@ -15,7 +17,7 @@ Inclui:
 - Navegação entre ecrãs e criação de pedidos em modo de demonstração.
 - Identidade visual verde e branca baseada no design do Figma.
 
-**Importante:** os dados apresentados são de demonstração. O início de sessão ainda não valida credenciais e as requisições ainda não são gravadas no SQL Server. A integração com a base de dados e as permissões reais será implementada numa fase seguinte.
+**Importante:** os dados apresentados são de demonstração. O início de sessão ainda não valida credenciais e as requisições ainda não são gravadas na base de dados MySQL. A integração com a base de dados e as permissões reais será implementada numa fase seguinte.
 
 ## Requisitos
 
@@ -52,15 +54,9 @@ SRGMEE.Desktop/
 
 ## Próximas etapas
 
-1. Integrar a aplicação com a base de dados Microsoft SQL Server.
-2. Implementar autenticação e autorização para professores e administradores.
-3. Substituir os dados de demonstração por consultas reais à base de dados.
-4. Implementar aprovação/rejeição, entrega, devolução e histórico de movimentos.
-5. Validar regras de disponibilidade e impedir conflitos de requisições.
-
-## Tecnologias
-
-- C#
-- WPF
-- .NET 8
-- Microsoft SQL Server (integração planeada)
+1. Criar a base de dados MySQL (scripts SQL na pasta `database/`).
+2. Criar a camada de acesso a dados e substituir os dados de demonstração por dados reais.
+3. Implementar autenticação (palavras-passe com hash) e permissões para professores e administradores.
+4. Implementar o leitor de códigos de barras USB (HID, com Enter no fim) e o carrinho da requisição.
+5. Implementar aprovação/recusa, entrega, devolução e histórico de movimentos de stock.
+6. Validar regras de disponibilidade e impedir conflitos de requisições (transações MySQL).
