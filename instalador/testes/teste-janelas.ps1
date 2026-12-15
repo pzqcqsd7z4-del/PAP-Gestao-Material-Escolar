@@ -130,8 +130,18 @@ function FecharMensagem($titulo) {
             $textos = $caixa.FindAll($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::Text)))
             $mensagem = ($textos | ForEach-Object { $_.Current.Name }) -join " "
             Captura ("mensagem-" + ($titulo -replace '[^A-Za-z]', ''))
-            $ok = Encontrar "OK" -raiz $caixa -segundos 3 -tipo $CT::Button
-            $ok.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            Write-Host "Mensagem «$titulo»: $mensagem"
+            # Fecha com o botão OK; se não for encontrado, Enter (botão predefinido).
+            $ok = $caixa.FindAll($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::Button))) |
+                Where-Object { $_.Current.Name -match '^(OK|&OK|Ok)$' } | Select-Object -First 1
+            if ($ok) {
+                $ok.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            } else {
+                $caixa.FindAll($TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
+                    ForEach-Object { Write-Host ("  elemento: {0} «{1}»" -f $_.Current.ControlType.ProgrammaticName, $_.Current.Name) }
+                $caixa.SetFocus()
+                [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+            }
             Start-Sleep -Milliseconds 700
             return $mensagem
         }
