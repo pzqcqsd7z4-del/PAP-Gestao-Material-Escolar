@@ -76,7 +76,7 @@ A aplicação procura `appsettings.local.json` primeiro na pasta dela e depois e
 - compila e gera o instalador;
 - instala-o em modo silencioso;
 - instala o MySQL e corre todos os testes;
-- abre a aplicação e percorre as janelas (`instalador/testes/teste-janelas.ps1`): entrada, catálogo, leitor + carrinho, envio do pedido, aprovação pelo administrador, equipamentos, utilizadores e movimentos;
+- abre a aplicação e percorre as janelas (`instalador/testes/teste-janelas.ps1`): entrada, catálogo, leitor + carrinho, envio do pedido, aprovação, entrega e devolução pelo administrador, equipamentos, utilizadores, movimentos e, no fim, o pedido «Devolvida» no histórico do professor;
 - desinstala.
 
 O instalador gerado e as capturas de ecrã de cada passo ficam em **Actions → execução → Artifacts**.
@@ -100,6 +100,8 @@ Os códigos de barras de cada equipamento são definidos pelo administrador em *
 
 Sem leitor, pode testar escrevendo um destes códigos no campo e carregando em Enter.
 
+Para testar com um leitor verdadeiro, imprima [`docs/etiquetas-codigos-barras.html`](docs/etiquetas-codigos-barras.html) (abrir no navegador e imprimir a 100%): tem estes códigos e um código inexistente para testar o aviso.
+
 As imagens dos equipamentos (campo «Imagem») podem ser um caminho no PC (ex.: `C:\SRGMEE\imagens\portatil.jpg`), um caminho relativo à pasta da aplicação, ou um endereço `https://`. Sem imagem, aparece o ícone verde.
 
 ## Estrutura
@@ -119,6 +121,7 @@ SRGMEE.Desktop/          Aplicação WPF
   Recursos/srgmee.ico    Ícone da aplicação
 instalador/              publicar.ps1, SRGMEE.iss (Inno Setup) e teste automático das janelas
 .github/workflows/       Teste automático no Windows (GitHub Actions)
+docs/                    Plano de testes da Etapa 10 e etiquetas de códigos de barras para imprimir
 ```
 
 ## Testes
@@ -137,4 +140,4 @@ dotnet test .\SRGMEE.Data.Testes
 3. ~~Permissões por perfil e área do administrador~~ (feito).
 4. ~~Leitor de códigos de barras USB e carrinho~~ (feito).
 5. ~~Instalador para Windows~~ (feito: pasta `instalador/`).
-6. Testes de utilização no Windows com professores e administradores; correção de erros.
+6. Testes de utilização no Windows com professores e administradores, seguindo [`docs/plano-de-testes-etapa-10.md`](docs/plano-de-testes-etapa-10.md); correção de erros.
