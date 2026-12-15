@@ -139,8 +139,10 @@ public partial class MainWindow : Window
     {
         RootHost.Children.Clear();
         RootHost.Children.Add(BuildShell());
-        ShowPage("dashboard");
+        ShowPage(IsAdmin ? "admin-dashboard" : "dashboard");
     }
+
+    private bool IsAdmin => _user?.Perfil == Perfil.Administrador;
 
     private void Logout()
     {
@@ -173,11 +175,18 @@ public partial class MainWindow : Window
         sidebar.Children.Add(brand);
 
         var menu = new StackPanel { Margin = new Thickness(14, 0, 14, 0) };
-        menu.Children.Add(Text("ÁREA DO PROFESSOR", 10, Muted, true, double.NaN, 12));
-        menu.Children.Add(NavButton("▦", "Visão geral", "dashboard"));
-        menu.Children.Add(NavButton("▣", "Material disponível", "catalog"));
-        menu.Children.Add(NavButton("☷", "As minhas requisições", "requests"));
-        menu.Children.Add(NavButton("◷", "Histórico", "history"));
+        if (IsAdmin)
+        {
+            AddAdminMenu(menu);
+        }
+        else
+        {
+            menu.Children.Add(Text("ÁREA DO PROFESSOR", 10, Muted, true, double.NaN, 12));
+            menu.Children.Add(NavButton("▦", "Visão geral", "dashboard"));
+            menu.Children.Add(NavButton("▣", "Material disponível", "catalog"));
+            menu.Children.Add(NavButton("☷", "As minhas requisições", "requests"));
+            menu.Children.Add(NavButton("◷", "Histórico", "history"));
+        }
         DockPanel.SetDock(menu, Dock.Top);
         sidebar.Children.Add(menu);
 
@@ -188,7 +197,7 @@ public partial class MainWindow : Window
         helpStack.Children.Add(Text("Fale com o responsável pelo material da sua escola.", 11, Brush("#315F3D"), false));
         helpStack.Children.Add(Text("Contactar responsável  ↗", 11, DarkGreen, true, double.NaN, 0));
         help.Child = helpStack;
-        bottom.Children.Add(help);
+        if (!IsAdmin) bottom.Children.Add(help);
         var logout = new Button { Content = "↪  Terminar sessão", HorizontalContentAlignment = HorizontalAlignment.Left, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = Muted, Padding = new Thickness(8) };
         logout.Click += (_, _) => Logout();
         bottom.Children.Add(logout);
@@ -239,10 +248,17 @@ public partial class MainWindow : Window
         _pageHost.Children.Add(Text("A carregar…", 13, Muted, false));
         try
         {
-            var equipmentTask = new EquipamentoRepositorio(_database).ListarCatalogoAsync();
-            var requestsTask = new RequisicaoRepositorio(_database).ListarDoProfessorAsync(_user.Id);
-            _equipment = await equipmentTask;
-            _requests = await requestsTask;
+            if (page.StartsWith("admin-"))
+            {
+                await LoadAdminDataAsync(page);
+            }
+            else
+            {
+                var equipmentTask = new EquipamentoRepositorio(_database).ListarCatalogoAsync();
+                var requestsTask = new RequisicaoRepositorio(_database).ListarDoProfessorAsync(_user.Id);
+                _equipment = await equipmentTask;
+                _requests = await requestsTask;
+            }
         }
         catch (Exception ex)
         {
@@ -267,6 +283,7 @@ public partial class MainWindow : Window
             "new-request" => BuildNewRequest(),
             "requests" => BuildRequests(false),
             "history" => BuildRequests(true),
+            _ when page.StartsWith("admin-") => BuildAdminPage(page),
             _ => BuildDashboard()
         });
     }
@@ -448,6 +465,7 @@ public partial class MainWindow : Window
             if (request.LocalUtilizacao is not null) details.Add(Text("Local: " + request.LocalUtilizacao, 12, Muted, false, double.NaN, 2));
             details.Add(Text("Pedido a " + FormatDate(request.DataCriacao), 12, Muted, false, double.NaN, 2));
             if (request.DataRecolha is { } pickup) details.Add(Text("Recolha: " + FormatDate(pickup), 12, Muted, false, double.NaN, 2));
+            if (request.MotivoRecusa is not null) details.Add(Text("Motivo da recusa: " + request.MotivoRecusa, 12, ErrorText, false, double.NaN, 2));
             details.Add(Text(request.DataDevolucao is { } returned
                 ? "Devolvido a " + FormatDate(returned)
                 : "Data prevista de devolução: " + FormatDate(request.DataPrevistaDevolucao), 12, Muted, false));

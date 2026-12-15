@@ -41,6 +41,7 @@ public sealed record RequisicaoResumo(
     DateTime DataPrevistaDevolucao,
     DateTime? DataEntrega,
     DateTime? DataDevolucao,
+    string? MotivoRecusa,
     int ProfessorId,
     string Professor,
     int TotalUnidades,
@@ -75,6 +76,19 @@ public enum EstadoRequisicao
 
 public static class EstadoRequisicaoExtensoes
 {
+    public static string ParaTextoBaseDados(this EstadoRequisicao estado) => estado switch
+    {
+        EstadoRequisicao.Pendente => "PENDENTE",
+        EstadoRequisicao.EmAnalise => "EM_ANALISE",
+        EstadoRequisicao.Aprovada => "APROVADA",
+        EstadoRequisicao.EmPreparacao => "EM_PREPARACAO",
+        EstadoRequisicao.DisponivelLevantamento => "DISPONIVEL_LEVANTAMENTO",
+        EstadoRequisicao.Entregue => "ENTREGUE",
+        EstadoRequisicao.Devolvida => "DEVOLVIDA",
+        EstadoRequisicao.Recusada => "RECUSADA",
+        _ => throw new ArgumentOutOfRangeException(nameof(estado))
+    };
+
     public static EstadoRequisicao DeTextoBaseDados(string valor) => valor switch
     {
         "PENDENTE" => EstadoRequisicao.Pendente,
@@ -105,4 +119,46 @@ public static class EstadoRequisicaoExtensoes
     /// <summary>Requisições que ainda não terminaram (nem devolvidas nem recusadas).</summary>
     public static bool EstaAtiva(this EstadoRequisicao estado) =>
         estado is not (EstadoRequisicao.Devolvida or EstadoRequisicao.Recusada);
+}
+
+/// <summary>Linha de uma requisição (equipamento e quantidade pedida).</summary>
+public sealed record ItemRequisicao(int EquipamentoId, string Codigo, string Nome, int Quantidade, int DisponivelAgora);
+
+/// <summary>Utilizador na lista de gestão (inclui o estado ativo).</summary>
+public sealed record UtilizadorGestao(int Id, string Nome, string Email, Perfil Perfil, bool Ativo, DateTime CriadoEm);
+
+public sealed record Categoria(int Id, string Nome);
+
+/// <summary>Dados editáveis de um equipamento (as quantidades só mudam por entradas/abates).</summary>
+public sealed record DadosEquipamento(
+    string Codigo,
+    string Nome,
+    string? Descricao,
+    int CategoriaId,
+    string? CodigoBarras,
+    string? Imagem);
+
+public enum TipoMovimento { Entrada, Abate, Reserva, Libertacao, Entrega, Devolucao }
+
+public sealed record MovimentoStock(
+    int Id,
+    DateTime Data,
+    TipoMovimento Tipo,
+    int Quantidade,
+    string EquipamentoCodigo,
+    string EquipamentoNome,
+    string? RequisicaoNumero,
+    string Utilizador,
+    string? Observacao)
+{
+    public string TipoDescricao => Tipo switch
+    {
+        TipoMovimento.Entrada => "Entrada",
+        TipoMovimento.Abate => "Abate",
+        TipoMovimento.Reserva => "Reserva",
+        TipoMovimento.Libertacao => "Libertação",
+        TipoMovimento.Entrega => "Entrega",
+        TipoMovimento.Devolucao => "Devolução",
+        _ => Tipo.ToString()
+    };
 }

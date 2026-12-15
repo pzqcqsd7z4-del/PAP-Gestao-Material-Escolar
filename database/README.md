@@ -69,6 +69,8 @@ Os erros de regra chegam à aplicação como erro MySQL 1644 (SQLSTATE `45000`) 
 - A aplicação deve ligar-se como `srgmee_app`, nunca como `root`.
 - `srgmee_app` pode ler tudo, mas **não pode alterar quantidades diretamente**: só através dos procedimentos.
 - A palavra-passe do MySQL fica num ficheiro de configuração local, fora do GitHub.
+- As alterações a equipamentos, categorias e utilizadores feitas pela aplicação começam por chamar `sp_validar_utilizador` para confirmar que quem pede é um administrador ativo.
+- Limitação conhecida: quem tiver a palavra-passe de `srgmee_app` consegue, fora da aplicação, editar dados descritivos de equipamentos e contas. As quantidades em stock e as requisições continuam protegidas pelos procedimentos. Para fechar esta porta seria preciso uma API entre a aplicação e o MySQL (ver «Questões em aberto» no README do repositório pap-).
 
 ## Testes
 

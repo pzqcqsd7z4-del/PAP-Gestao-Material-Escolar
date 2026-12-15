@@ -23,6 +23,16 @@ internal static class TradutorErros
         MySqlErrorCode.UnknownDatabase =>
             new BaseDadosIndisponivelException("A base de dados 'srgmee' não existe. Corra os scripts da pasta database.", ex),
         _ when ex.SqlState == "45000" => new RegraNegocioException(ex.Message, ex),
+        MySqlErrorCode.DuplicateKeyEntry =>
+            new RegraNegocioException(ex.Message.Contains("email")
+                ? "Já existe um utilizador com esse email."
+                : ex.Message.Contains("codigo_barras")
+                    ? "Já existe um equipamento com esse código de barras."
+                    : ex.Message.Contains("codigo")
+                        ? "Já existe um equipamento com esse código."
+                        : "Esse registo já existe.", ex),
+        MySqlErrorCode.TableAccessDenied or MySqlErrorCode.ColumnAccessDenied or MySqlErrorCode.PrecedureAccessDenied =>
+            new RegraNegocioException("O utilizador MySQL da aplicação não tem permissão para esta operação. Corra de novo o script 04_utilizador_aplicacao.sql.", ex),
         _ => ex
     };
 }

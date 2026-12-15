@@ -6,14 +6,25 @@ A documentação completa do projeto (requisitos, permissões, regras de stock e
 
 ## Estado atual
 
+Cada perfil vê a sua área depois de entrar.
+
+**Área do professor**
 - Início de sessão validado na base de dados (palavras-passe guardadas como hash BCrypt).
 - Painel principal com indicadores calculados a partir da base de dados.
 - Catálogo de material com pesquisa por nome, código, categoria ou código de barras.
 - Nova requisição: escolha do material, quantidade (limitada ao disponível), local, datas de recolha e devolução, finalidade e observações. O pedido é gravado no MySQL.
-- As minhas requisições (ativas) e Histórico (devolvidas e recusadas), com estado e datas.
-- Identidade visual verde e branca baseada no design do Figma.
+- As minhas requisições (ativas) e Histórico (devolvidas e recusadas), com estado, datas e motivo de recusa.
 
-Ainda não existe: ecrãs do administrador (aprovar, entregar, devolver, gerir equipamentos e utilizadores), scanner USB e carrinho com vários equipamentos. A base de dados já tem as regras para tudo isto (ver `database/README.md`).
+**Área do administrador**
+- Visão geral: pedidos por analisar, por entregar, em utilização e em atraso; equipamentos esgotados.
+- Requisições: filtros por estado e ações conforme o estado (iniciar análise, aprovar, recusar com motivo, em preparação, pronto para levantamento, entregar, registar devolução).
+- Equipamentos: criar, editar, ativar/desativar, nova categoria, entradas e abates de stock.
+- Utilizadores: criar contas (professor ou administrador), ativar/desativar, redefinir palavra-passe.
+- Movimentos de stock: histórico de todas as alterações às quantidades.
+
+Identidade visual verde e branca baseada no design do Figma, nas duas áreas.
+
+Ainda não existe: scanner USB e carrinho com vários equipamentos.
 
 ## Requisitos
 
@@ -37,7 +48,9 @@ Ainda não existe: ecrãs do administrador (aprovar, entregar, devolver, gerir e
    dotnet run --project .\SRGMEE.Desktop\SRGMEE.Desktop.csproj
    ```
 
-4. **Entrar** com uma das contas de teste (palavra-passe `Demo#2026`): `professor@escola.pt` ou `admin@escola.pt`.
+4. **Entrar** com uma das contas de teste (palavra-passe `Demo#2026`): `professor@escola.pt` (área do professor) ou `admin@escola.pt` (área do administrador).
+
+Se já tinha criado a base de dados numa versão anterior, corra de novo os scripts 01 a 05 (o 01 apaga e recria a base de dados `srgmee`).
 
 Se a ligação falhar, o ecrã de entrada mostra o motivo (ficheiro em falta, MySQL desligado, palavra-passe errada, base de dados por criar).
 
@@ -45,11 +58,14 @@ Se a ligação falhar, o ecrã de entrada mostra o motivo (ficheiro em falta, My
 
 ```text
 database/                Scripts MySQL (tabelas, procedimentos, dados de exemplo, utilizador da aplicação) e testes
-SRGMEE.Data/             Acesso ao MySQL: login, catálogo, requisições
-  Modelos/               Utilizador, Equipamento, Requisição, estados
-  Repositorios/          AutenticacaoRepositorio, EquipamentoRepositorio, RequisicaoRepositorio
+SRGMEE.Data/             Acesso ao MySQL
+  Modelos/               Utilizador, Equipamento, Requisição, Movimento, estados
+  Repositorios/          Autenticacao, Equipamento, Requisicao, Utilizador
 SRGMEE.Data.Testes/      Testes automáticos contra um MySQL real
-SRGMEE.Desktop/          Aplicação WPF (ecrãs e navegação)
+SRGMEE.Desktop/          Aplicação WPF
+  MainWindow.xaml.cs     Login, navegação e área do professor
+  MainWindow.Admin.cs    Área do administrador
+  PromptDialog.cs        Janelas para pedir um texto, número ou confirmação
   appsettings.example.json   Modelo da configuração da ligação
 ```
 
@@ -66,7 +82,7 @@ dotnet test .\SRGMEE.Data.Testes
 
 1. ~~Criar a base de dados MySQL~~ (feito: pasta `database/`).
 2. ~~Criar a camada de acesso a dados e substituir os dados de demonstração por dados reais~~ (feito: `SRGMEE.Data`).
-3. Permissões por perfil: área do administrador separada da área do professor (o login já existe).
+3. ~~Permissões por perfil e área do administrador~~ (feito).
 4. Leitor de códigos de barras USB (HID, com Enter no fim) e carrinho com vários equipamentos.
-5. Ecrãs do administrador: aprovar/recusar, preparar, entregar, devolver, entradas e abates de stock.
-6. Gestão de equipamentos e utilizadores; histórico de movimentos de stock.
+5. Testes de utilização com professores e administradores; correção de erros.
+6. Instalador para Windows.
