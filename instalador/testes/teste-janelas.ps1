@@ -147,6 +147,27 @@ function FecharMensagem($titulo) {
     Falhar "Não apareceu a mensagem «$titulo»"
 }
 
+# Espera por uma janela de diálogo (caixa de confirmação ou janela de texto) pelo título.
+function EsperarJanela($titulo) {
+    $cond = New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, $titulo)
+    $limite = (Get-Date).AddSeconds(15)
+    while ((Get-Date) -lt $limite) {
+        $j = $script:janela.FindFirst($TS::Descendants, $cond)
+        if (-not $j) { $j = $AE::RootElement.FindFirst($TS::Children, $cond) }
+        if ($j -and $j.Current.ControlType -eq $CT::Window) { Start-Sleep -Milliseconds 500; return $j }
+        Start-Sleep -Milliseconds 400
+    }
+    Falhar "Não apareceu a janela «$titulo»"
+}
+
+# Não deve existir nenhum botão com este nome (ex.: ação que já não se aplica).
+function NaoExisteBotao($texto, $descricao) {
+    Start-Sleep -Seconds 1
+    $botoes = $script:janela.FindAll($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $CT::Button)))
+    if ($botoes | Where-Object { $_.Current.Name -eq $texto }) { Falhar "Ainda aparece o botão «$texto»" }
+    Ok $descricao
+}
+
 function Entrar($email, $palavraPasse) {
     $campoEmail = CampoComTexto "nome@escola.pt"
     if (-not $campoEmail) { Falhar "Campo de email não encontrado" }
@@ -236,11 +257,33 @@ Esperar "Gestão do material eletrónico" "Administrador entrou e vê o painel" 
 Captura "admin-painel"
 
 Clicar "Requisições" "Lista de requisições"
+Clicar "Todas (" "Filtro «Todas»"
 Esperar $numero "O pedido do professor aparece ao administrador" | Out-Null
 Captura "admin-requisicoes"
-Clicar "Aprovar" "Primeiro pedido aprovado"
-Start-Sleep -Seconds 2
-Captura "admin-depois-de-aprovar"
+
+# Ciclo completo do pedido: aprovar -> entregar -> registar devolução.
+Clicar "Aprovar $numero" "Carregou em Aprovar no $numero"
+Esperar "Entregar $numero" "Estado mudou para Aprovada (já se pode entregar)" | Out-Null
+NaoExisteBotao "Aprovar $numero" "O botão Aprovar desapareceu do pedido"
+Captura "admin-aprovado"
+
+Clicar "Entregar $numero" "Carregou em Entregar"
+$confirmar = EsperarJanela "Entregar $numero"
+Captura "admin-confirmar-entrega"
+[System.Windows.Forms.SendKeys]::SendWait("{ENTER}")   # «Sim» é o botão predefinido
+Esperar "Registar devolução $numero" "Estado mudou para Em utilização (entregue)" | Out-Null
+Captura "admin-entregue"
+
+Clicar "Registar devolução $numero" "Carregou em Registar devolução"
+$dialogo = EsperarJanela "Devolução de $numero"
+[System.Windows.Forms.SendKeys]::SendWait("Material devolvido em bom estado")
+Captura "admin-nota-devolucao"
+$confirmarBotao = Encontrar "Confirmar" -raiz $dialogo -segundos 5 -tipo $CT::Button
+if (-not $confirmarBotao) { Falhar "Botão Confirmar da devolução não encontrado" }
+$confirmarBotao.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+Start-Sleep -Seconds 1
+NaoExisteBotao "Registar devolução $numero" "Devolução registada (o botão desapareceu)"
+Captura "admin-devolvido"
 
 Clicar "Equipamentos" "Equipamentos abertos"
 Esperar "Novo equipamento" "Botão de novo equipamento" | Out-Null
@@ -257,9 +300,21 @@ Captura "admin-utilizadores"
 
 Clicar "Movimentos de stock" "Movimentos abertos"
 Esperar "Reserva" "Movimento de reserva da aprovação" | Out-Null
+Esperar "Entrega" "Movimento de entrega" | Out-Null
+Esperar "Devolução" "Movimento de devolução" | Out-Null
 Captura "admin-movimentos"
 
 Clicar "Terminar sessão" "Sessão do administrador terminada"
+
+# ------------------------------------------------------------ professor vê o resultado
+Esperar "Iniciar sessão" "Voltou ao ecrã de entrada" | Out-Null
+Entrar "professor@escola.pt" "Demo#2026"
+Esperar "O que precisa para a próxima aula?" "Professor entrou outra vez" -segundos 20 | Out-Null
+Clicar "Histórico" "Histórico aberto"
+Esperar $numero "O pedido $numero passou para o histórico" | Out-Null
+Esperar "Devolvida" "Aparece como Devolvida" | Out-Null
+Captura "professor-historico-final"
+Clicar "Terminar sessão"
 $script:processo.Kill()
 Ok "Teste das janelas concluído sem erros"
 exit 0

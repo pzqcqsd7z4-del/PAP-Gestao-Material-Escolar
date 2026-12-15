@@ -202,8 +202,13 @@ public partial class MainWindow
         var actions = new WrapPanel();
         var repo = new RequisicaoRepositorio(_database!);
         var admin = _user!.Id;
-        void Add(string label, Func<Task?> action, bool primary = false, bool danger = false) =>
-            actions.Children.Add(ActionButton(label, () => RunAdminActionAsync(action, returnPage), primary, danger));
+        void Add(string label, Func<Task?> action, bool primary = false, bool danger = false)
+        {
+            var button = ActionButton(label, () => RunAdminActionAsync(action, returnPage), primary, danger);
+            // Nome lido pelos leitores de ecrã (e pelo teste automático): diz a que pedido se refere.
+            System.Windows.Automation.AutomationProperties.SetName(button, $"{label} {r.Numero}");
+            actions.Children.Add(button);
+        }
 
         switch (r.Estado)
         {
