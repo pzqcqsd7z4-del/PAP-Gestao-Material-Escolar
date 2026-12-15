@@ -9,7 +9,15 @@
     <AssemblyName>SRGMEE.Desktop</AssemblyName>
     <!-- Permite compilar (não executar) fora do Windows, por exemplo em verificações automáticas. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ApplicationIcon>Recursos\srgmee.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>SRGMEE</Product>
+    <Description>Sistema de Requisição e Gestão de Material Eletrónico Escolar</Description>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Recursos\srgmee.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\SRGMEE.Data\SRGMEE.Data.csproj" />

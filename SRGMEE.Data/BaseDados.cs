@@ -21,22 +21,38 @@ public sealed class BaseDados
     }
 
     /// <summary>
-    /// Lê "ConnectionStrings:Srgmee" do ficheiro appsettings.local.json que está
-    /// na pasta da aplicação. Esse ficheiro tem a palavra-passe e não vai para o GitHub.
+    /// Pastas onde se procura appsettings.local.json, por esta ordem:
+    /// 1) a pasta da aplicação (desenvolvimento, Visual Studio);
+    /// 2) C:\ProgramData\SRGMEE (aplicação instalada; o instalador escreve aí).
     /// </summary>
-    public static BaseDados DaConfiguracao(string pasta)
+    public static IReadOnlyList<string> PastasConfiguracao(string pastaAplicacao) =>
+    [
+        pastaAplicacao,
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "SRGMEE")
+    ];
+
+    /// <summary>
+    /// Lê "ConnectionStrings:Srgmee" do primeiro appsettings.local.json encontrado
+    /// (ver PastasConfiguracao). Esse ficheiro tem a palavra-passe e não vai para o GitHub.
+    /// </summary>
+    public static BaseDados DaConfiguracao(string pastaAplicacao) =>
+        DaConfiguracao(PastasConfiguracao(pastaAplicacao));
+
+    public static BaseDados DaConfiguracao(IEnumerable<string> pastas)
     {
-        var caminho = Path.Combine(pasta, FicheiroConfiguracao);
-        if (!File.Exists(caminho))
+        var lista = pastas.ToList();
+        var caminho = lista.Select(p => Path.Combine(p, FicheiroConfiguracao)).FirstOrDefault(File.Exists);
+        if (caminho is null)
             throw new BaseDadosIndisponivelException(
-                $"Falta o ficheiro {FicheiroConfiguracao}. Copie appsettings.example.json para {FicheiroConfiguracao} e preencha a palavra-passe do MySQL.");
+                $"Falta o ficheiro {FicheiroConfiguracao}. Copie appsettings.example.json para {FicheiroConfiguracao} " +
+                $"e preencha a palavra-passe do MySQL. Pastas procuradas: {string.Join("; ", lista)}");
 
         using var documento = JsonDocument.Parse(File.ReadAllText(caminho));
         if (!documento.RootElement.TryGetProperty("ConnectionStrings", out var ligacoes) ||
             !ligacoes.TryGetProperty("Srgmee", out var srgmee) ||
             srgmee.GetString() is not { Length: > 0 } texto)
         {
-            throw new BaseDadosIndisponivelException($"O ficheiro {FicheiroConfiguracao} não tem a chave ConnectionStrings:Srgmee.");
+            throw new BaseDadosIndisponivelException($"O ficheiro {caminho} não tem a chave ConnectionStrings:Srgmee.");
         }
         return new BaseDados(texto);
     }

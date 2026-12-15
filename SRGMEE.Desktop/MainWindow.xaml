@@ -4,6 +4,7 @@
         Title="SRGMEE — Sistema de Requisição e Gestão de Material Eletrónico Escolar"
         Width="1440" Height="900" MinWidth="1100" MinHeight="720"
         WindowStartupLocation="CenterScreen"
+        Icon="Recursos/srgmee.ico"
         Background="#F7FAF7" FontFamily="Segoe UI">
     <Grid x:Name="RootHost"/>
 </Window>

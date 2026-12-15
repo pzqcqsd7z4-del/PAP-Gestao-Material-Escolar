@@ -25,3 +25,7 @@ packages/
 
 # Configuração local com a palavra-passe do MySQL (nunca enviar para o GitHub)
 appsettings.local.json
+
+# Saídas do instalador
+instalador/publicado/
+instalador/saida/

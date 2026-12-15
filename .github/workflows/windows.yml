@@ -1,0 +1,104 @@
+# Compila, testa e gera o instalador num Windows verdadeiro (GitHub Actions).
+# Depois instala-o, abre a aplicação e usa as janelas automaticamente.
+# O instalador e as capturas de ecrã ficam em "Artifacts" na página da execução.
+name: Windows - instalador e janelas
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Compilar a solução
+        run: dotnet build SRGMEE.sln -c Release
+
+      - name: Testes que não precisam de base de dados
+        run: dotnet test SRGMEE.sln -c Release --no-build
+
+      - name: Instalar Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Publicar e gerar o instalador
+        run: .\instalador\publicar.ps1
+
+      - name: Confirmar que o instalador existe
+        run: |
+          $setup = Get-Item instalador\saida\SRGMEE-Setup-*.exe
+          "Instalador: $($setup.Name) ($([math]::Round($setup.Length / 1MB, 1)) MB)"
+          "SETUP=$($setup.FullName)" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SRGMEE-instalador
+          path: instalador/saida/*.exe
+
+      - name: Instalar em modo silencioso
+        run: |
+          $p = Start-Process $env:SETUP -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=install.log' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content install.log; throw "Instalação falhou ($($p.ExitCode))" }
+          $app = "$env:ProgramFiles\SRGMEE"
+          foreach ($f in 'SRGMEE.Desktop.exe','appsettings.example.json','database\01_criar_tabelas.sql','database\05_vistas.sql','unins000.exe') {
+            if (-not (Test-Path "$app\$f")) { throw "Falta $f na pasta instalada" }
+            "OK  $f"
+          }
+          if (-not (Test-Path "$env:ProgramData\SRGMEE")) { throw "Falta a pasta ProgramData\SRGMEE" }
+          if (Test-Path "$env:ProgramData\SRGMEE\appsettings.local.json") { throw "Sem palavra-passe não devia criar configuração" }
+          "OK  pasta de configuração criada e vazia"
+
+      - name: Janelas sem configuração
+        run: .\instalador\testes\teste-janelas.ps1 -Exe "$env:ProgramFiles\SRGMEE\SRGMEE.Desktop.exe" -Modo SemConfiguracao -Capturas capturas\1-sem-configuracao
+
+      - name: Instalar MySQL e criar a base de dados
+        run: |
+          choco install mysql -y --no-progress
+          $mysql = Get-ChildItem C:\tools -Recurse -Filter mysql.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $mysql) { $mysql = (Get-Command mysql.exe).Source }
+          "MySQL: $mysql"
+          & $mysql -u root -e "SELECT VERSION();"
+          cmd /c "copy /b database\01_criar_tabelas.sql+database\02_procedimentos.sql+database\03_dados_exemplo.sql+database\04_utilizador_aplicacao.sql+database\05_vistas.sql tudo.sql >nul"
+          cmd /c "`"$mysql`" --default-character-set=utf8mb4 -u root < tudo.sql"
+          if ($LASTEXITCODE -ne 0) { throw "Os scripts SQL falharam" }
+          & $mysql -u root -e "ALTER USER 'srgmee_app'@'localhost' IDENTIFIED BY 'teste_windows_1';"
+          '{ "ConnectionStrings": { "Srgmee": "Server=localhost;Port=3306;Database=srgmee;User ID=srgmee_app;Password=teste_windows_1" } }' |
+            Out-File "$env:ProgramData\SRGMEE\appsettings.local.json" -Encoding utf8
+          "SRGMEE_TEST_CONNECTION=Server=localhost;Port=3306;Database=srgmee;User ID=srgmee_app;Password=teste_windows_1" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Testes com base de dados (antes de mexer nas janelas)
+        run: |
+          dotnet test SRGMEE.sln -c Release --no-build
+          if ($LASTEXITCODE -ne 0) { throw "Testes falharam" }
+
+      - name: Repor os dados de exemplo
+        run: |
+          $mysql = Get-ChildItem C:\tools -Recurse -Filter mysql.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $mysql) { $mysql = (Get-Command mysql.exe).Source }
+          cmd /c "`"$mysql`" --default-character-set=utf8mb4 -u root < tudo.sql"
+          & $mysql -u root -e "ALTER USER 'srgmee_app'@'localhost' IDENTIFIED BY 'teste_windows_1';"
+
+      - name: Janelas com base de dados (professor e administrador)
+        run: .\instalador\testes\teste-janelas.ps1 -Exe "$env:ProgramFiles\SRGMEE\SRGMEE.Desktop.exe" -Modo Completo -Capturas capturas\2-completo
+
+      - name: Desinstalar
+        run: |
+          $p = Start-Process "$env:ProgramFiles\SRGMEE\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          Start-Sleep -Seconds 5
+          if (Test-Path "$env:ProgramFiles\SRGMEE\SRGMEE.Desktop.exe") { throw "A aplicação ficou no disco depois de desinstalar" }
+          "OK  desinstalada (a configuração em ProgramData fica, de propósito)"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-de-ecra
+          path: capturas/
