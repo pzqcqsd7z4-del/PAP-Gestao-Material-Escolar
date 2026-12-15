@@ -44,6 +44,8 @@ dotnet run --project .\SRGMEE.Desktop\SRGMEE.Desktop.csproj
 ## Estrutura
 
 ```text
+database/
+  Scripts MySQL (tabelas, procedimentos, dados de exemplo, utilizador da aplicação)
 SRGMEE.Desktop/
   App.xaml
   App.xaml.cs
@@ -54,7 +56,7 @@ SRGMEE.Desktop/
 
 ## Próximas etapas
 
-1. Criar a base de dados MySQL (scripts SQL na pasta `database/`).
+1. ~~Criar a base de dados MySQL~~ (feito: pasta `database/`, ver `database/README.md`).
 2. Criar a camada de acesso a dados e substituir os dados de demonstração por dados reais.
 3. Implementar autenticação (palavras-passe com hash) e permissões para professores e administradores.
 4. Implementar o leitor de códigos de barras USB (HID, com Enter no fim) e o carrinho da requisição.
