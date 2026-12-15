@@ -12,7 +12,7 @@ Cada perfil vê a sua área depois de entrar.
 - Início de sessão validado na base de dados (palavras-passe guardadas como hash BCrypt).
 - Painel principal com indicadores calculados a partir da base de dados.
 - Catálogo de material com pesquisa por nome, código, categoria ou código de barras.
-- Nova requisição: escolha do material, quantidade (limitada ao disponível), local, datas de recolha e devolução, finalidade e observações. O pedido é gravado no MySQL.
+- Nova requisição com **leitor de códigos de barras USB** e **carrinho**: cada leitura junta o equipamento ao carrinho (ou aumenta a quantidade), com confirmação visual e sonora. Também se pode escolher da lista ou a partir do catálogo. No carrinho vê-se a imagem, o código de barras, a disponibilidade, e pode-se alterar quantidades (nunca acima do disponível) ou remover. Depois indica-se o local, as datas de recolha e devolução e a finalidade. O pedido é gravado no MySQL.
 - As minhas requisições (ativas) e Histórico (devolvidas e recusadas), com estado, datas e motivo de recusa.
 
 **Área do administrador**
@@ -23,8 +23,6 @@ Cada perfil vê a sua área depois de entrar.
 - Movimentos de stock: histórico de todas as alterações às quantidades.
 
 Identidade visual verde e branca baseada no design do Figma, nas duas áreas.
-
-Ainda não existe: scanner USB e carrinho com vários equipamentos.
 
 ## Requisitos
 
@@ -54,24 +52,46 @@ Se já tinha criado a base de dados numa versão anterior, corra de novo os scri
 
 Se a ligação falhar, o ecrã de entrada mostra o motivo (ficheiro em falta, MySQL desligado, palavra-passe errada, base de dados por criar).
 
+## Leitor de códigos de barras
+
+Qualquer leitor USB que funcione como teclado (HID) serve, sem instalar nada:
+
+1. Ligue o leitor ao PC. Se ele "escrever" o código num Bloco de Notas, está pronto.
+2. Na aplicação, abra **Nova requisição**. O campo «Leitor de códigos de barras» fica selecionado e mostra «● Leitor pronto».
+3. Leia o código de barras do equipamento. O leitor deve terminar com **Enter** (a configuração de fábrica da maioria); **Tab** também é aceite.
+
+Os códigos de barras de cada equipamento são definidos pelo administrador em **Equipamentos → Editar**. Nos dados de exemplo:
+
+| Equipamento | Código de barras |
+|---|---|
+| Portátil Lenovo ThinkPad E14 | `2000000000015` |
+| Tablet Samsung Galaxy Tab A9 | `2000000000251` |
+| Projetor Epson EB-W06 | `2000000000459` |
+| Auscultadores Logitech H390 | `2000000000534` |
+
+Sem leitor, pode testar escrevendo um destes códigos no campo e carregando em Enter.
+
+As imagens dos equipamentos (campo «Imagem») podem ser um caminho no PC (ex.: `C:\SRGMEE\imagens\portatil.jpg`), um caminho relativo à pasta da aplicação, ou um endereço `https://`. Sem imagem, aparece o ícone verde.
+
 ## Estrutura
 
 ```text
 database/                Scripts MySQL (tabelas, procedimentos, dados de exemplo, utilizador da aplicação) e testes
 SRGMEE.Data/             Acesso ao MySQL
-  Modelos/               Utilizador, Equipamento, Requisição, Movimento, estados
+  Modelos/               Utilizador, Equipamento, Requisição, Movimento, estados, Carrinho
   Repositorios/          Autenticacao, Equipamento, Requisicao, Utilizador
 SRGMEE.Data.Testes/      Testes automáticos contra um MySQL real
 SRGMEE.Desktop/          Aplicação WPF
   MainWindow.xaml.cs     Login, navegação e área do professor
   MainWindow.Admin.cs    Área do administrador
+  MainWindow.Carrinho.cs Leitor de códigos de barras e carrinho
   PromptDialog.cs        Janelas para pedir um texto, número ou confirmação
   appsettings.example.json   Modelo da configuração da ligação
 ```
 
 ## Testes
 
-Os testes de `SRGMEE.Data.Testes` precisam de uma base de dados MySQL de teste com os scripts 01 a 05 corridos (eles criam requisições novas). Sem a variável `SRGMEE_TEST_CONNECTION` são ignorados.
+Os testes do carrinho e do leitor correm sempre. Os testes da base de dados precisam de uma base de dados MySQL de teste com os scripts 01 a 05 corridos (eles criam requisições novas); sem a variável `SRGMEE_TEST_CONNECTION` são ignorados.
 
 ```powershell
 $env:SRGMEE_TEST_CONNECTION = "Server=localhost;Database=srgmee;User ID=srgmee_app;Password=A_SUA_PALAVRA_PASSE"
@@ -83,6 +103,6 @@ dotnet test .\SRGMEE.Data.Testes
 1. ~~Criar a base de dados MySQL~~ (feito: pasta `database/`).
 2. ~~Criar a camada de acesso a dados e substituir os dados de demonstração por dados reais~~ (feito: `SRGMEE.Data`).
 3. ~~Permissões por perfil e área do administrador~~ (feito).
-4. Leitor de códigos de barras USB (HID, com Enter no fim) e carrinho com vários equipamentos.
-5. Testes de utilização com professores e administradores; correção de erros.
+4. ~~Leitor de códigos de barras USB e carrinho~~ (feito).
+5. Testes de utilização no Windows com professores e administradores; correção de erros.
 6. Instalador para Windows.

@@ -38,16 +38,11 @@ public partial class MainWindow : Window
     private TextBox? _locationBox;
     private DatePicker? _pickupPicker;
     private DatePicker? _returnPicker;
-    private ComboBox? _equipmentCombo;
-    private TextBlock? _quantityText;
-    private TextBlock? _availabilityText;
     private TextBlock? _summaryEquipment;
     private TextBlock? _summaryPickup;
     private TextBlock? _summaryReturn;
     private TextBlock? _summaryLocation;
     private Button? _submitButton;
-    private Equipamento? _selected;
-    private int _quantity = 1;
 
     public MainWindow()
     {
@@ -149,7 +144,7 @@ public partial class MainWindow : Window
         _user = null;
         _equipment = [];
         _requests = [];
-        _selected = null;
+        _cart.Limpar();
         RootHost.Children.Clear();
         RootHost.Children.Add(BuildLogin());
     }
@@ -300,7 +295,7 @@ public partial class MainWindow : Window
         heading.Children.Add(intro);
         var newRequest = PrimaryButton("Nova requisição  +");
         newRequest.VerticalAlignment = VerticalAlignment.Center;
-        newRequest.Click += (_, _) => { _selected = null; RenderPage("new-request"); };
+        newRequest.Click += (_, _) => RenderPage("new-request");
         Grid.SetColumn(newRequest, 1);
         heading.Children.Add(newRequest);
         root.Children.Add(heading);
@@ -365,13 +360,18 @@ public partial class MainWindow : Window
         back.Click += (_, _) => RenderPage("catalog");
         root.Children.Add(back);
         root.Children.Add(Text("Nova requisição", 28, DarkGreen, true, double.NaN, 4));
-        root.Children.Add(Text("Prepare a sua aula. Indique o material e o período de utilização.", 13, Muted, false, double.NaN, 20));
+        root.Children.Add(Text("Prepare a sua aula. Leia os códigos de barras do material (ou escolha-o da lista) e indique o período de utilização.", 13, Muted, false, double.NaN, 20));
         root.Children.Add(StepCard());
         var layout = new Grid { Margin = new Thickness(0, 18, 0, 0) };
         layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
         layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var form = new StackPanel { Margin = new Thickness(0, 0, 18, 0) };
-        _quantity = 1;
+
+        // O catálogo pode ter mudado desde que o equipamento foi posto no carrinho.
+        var changed = _cart.Sincronizar(_equipment);
+        form.Children.Add(BuildCartCard());
+        if (changed.Count > 0)
+            ShowScanFeedback(false, "A disponibilidade mudou e o carrinho foi ajustado: " + string.Join(", ", changed) + ".");
         _locationBox = Input("Sala 12 · Bloco B");
         _pickupPicker = DateField(DateTime.Today);
         _returnPicker = DateField(DateTime.Today.AddDays(1));
@@ -384,7 +384,6 @@ public partial class MainWindow : Window
             FieldLabel("Recolha *"), _pickupPicker,
             FieldLabel("Devolução *"), _returnPicker,
             FieldLabel("Finalidade *"), _purposeBox,
-            FieldLabel("Material selecionado"), SelectedEquipmentRow(),
             FieldLabel("Observações (opcional)"), _notesBox
         }));
         layout.Children.Add(form);
@@ -486,7 +485,7 @@ public partial class MainWindow : Window
         var returnDate = _returnPicker?.SelectedDate;
 
         string? problem = null;
-        if (_selected is null) problem = "Escolha o material a requisitar.";
+        if (_cart.EstaVazio) problem = "O carrinho está vazio. Leia ou escolha o material a requisitar.";
         else if (string.IsNullOrWhiteSpace(location)) problem = "Indique o local de utilização.";
         else if (pickup is null) problem = "Indique a data de recolha.";
         else if (returnDate is null) problem = "Indique a data de devolução.";
@@ -509,10 +508,10 @@ public partial class MainWindow : Window
                 _notesBox is null ? null : ValueOf(_notesBox),
                 pickup,
                 returnDate!.Value,
-                [new ItemPedido(_selected!.Id, _quantity)]));
+                _cart.ParaItensPedido()));
 
             MessageBox.Show($"Pedido {number} enviado para aprovação.", "Pedido criado", MessageBoxButton.OK, MessageBoxImage.Information);
-            _selected = null;
+            _cart.Limpar();
             ShowPage("requests");
         }
         catch (Exception ex)
@@ -526,7 +525,9 @@ public partial class MainWindow : Window
     private void UpdateSummary()
     {
         if (_summaryEquipment is not null)
-            _summaryEquipment.Text = _selected is null ? "Nenhum material selecionado" : $"{_quantity} × {_selected.Nome}";
+            _summaryEquipment.Text = _cart.EstaVazio
+                ? "Carrinho vazio"
+                : string.Join("\n", _cart.Linhas.Select(l => $"{l.Quantidade} × {l.Equipamento.Nome}"));
         if (_summaryPickup is not null) _summaryPickup.Text = _pickupPicker?.SelectedDate is { } p ? FormatDate(p) : "Por definir";
         if (_summaryReturn is not null) _summaryReturn.Text = _returnPicker?.SelectedDate is { } d ? FormatDate(d) : "Por definir";
         if (_summaryLocation is not null)
@@ -534,9 +535,6 @@ public partial class MainWindow : Window
             var location = _locationBox is null ? "" : ValueOf(_locationBox);
             _summaryLocation.Text = location.Length > 0 ? location : "Por definir";
         }
-        if (_quantityText is not null) _quantityText.Text = _quantity.ToString();
-        if (_availabilityText is not null)
-            _availabilityText.Text = _selected is null ? "" : $"{_selected.Categoria} · {_selected.Disponivel} unidades disponíveis";
     }
 
     private static string StatusLabel(RequisicaoResumo r) =>
@@ -596,50 +594,11 @@ public partial class MainWindow : Window
         stack.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { new Border { Width=40, Height=40, Background=LightGreen, CornerRadius=new CornerRadius(8), Child=Text("▣",18,Green,true), Margin=new Thickness(0,0,10,0) }, hasStock ? Pill(item.Disponivel + " disponíveis", LightGreen, DarkGreen) : Pill("Esgotado", Brush("#FDE8E8"), ErrorText) } });
         stack.Children.Add(Text(item.Nome, 13, MainText, true, double.NaN, 3));
         stack.Children.Add(Text(item.Categoria + " · " + item.Codigo, 10, Muted, false, double.NaN, 10));
-        var request = SecondaryButton("Requisitar material  →", () => { _selected = item; RenderPage("new-request"); });
+        var request = SecondaryButton("Adicionar ao carrinho  →", () => { RenderPage("new-request"); AddToCart(item, fromScanner: false); });
         request.IsEnabled = hasStock;
         stack.Children.Add(request);
         card.Child = stack;
         return card;
-    }
-
-    private UIElement SelectedEquipmentRow()
-    {
-        var row = new Grid { Background = SoftGreen, Margin = new Thickness(0, 4, 0, 14) };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var info = new StackPanel { Margin = new Thickness(12) };
-        var options = _equipment.Where(e => e.Disponivel > 0).ToList();
-        if (_selected is not null && options.All(e => e.Id != _selected.Id)) _selected = null;
-        _equipmentCombo = new ComboBox
-        {
-            ItemsSource = options,
-            DisplayMemberPath = nameof(Equipamento.Nome),
-            SelectedItem = _selected is null ? null : options.First(e => e.Id == _selected.Id),
-            Height = 32,
-            FontSize = 12,
-            Margin = new Thickness(0, 0, 0, 4)
-        };
-        _equipmentCombo.SelectionChanged += (_, _) =>
-        {
-            _selected = _equipmentCombo.SelectedItem as Equipamento;
-            _quantity = 1;
-            UpdateSummary();
-        };
-        info.Children.Add(_equipmentCombo);
-        info.Children.Add(_availabilityText = Text("", 10, Muted, false));
-        row.Children.Add(info);
-        var qty = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8) };
-        var minus = SecondaryButton("−", () => { _quantity = Math.Max(1, _quantity - 1); UpdateSummary(); });
-        var plus = SecondaryButton("+", () => { _quantity = Math.Min(_selected?.Disponivel ?? 1, _quantity + 1); UpdateSummary(); });
-        qty.Children.Add(minus);
-        _quantityText = Text(_quantity.ToString(), 13, DarkGreen, true);
-        _quantityText.Margin = new Thickness(10, 8, 10, 0);
-        qty.Children.Add(_quantityText);
-        qty.Children.Add(plus);
-        Grid.SetColumn(qty, 1);
-        row.Children.Add(qty);
-        return row;
     }
 
     private UIElement StepCard()
