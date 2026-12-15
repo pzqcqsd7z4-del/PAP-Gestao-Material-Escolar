@@ -7,6 +7,10 @@ on:
   push:
   workflow_dispatch:
 
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   windows:
     runs-on: windows-latest
@@ -45,6 +49,7 @@ jobs:
           path: instalador/saida/*.exe
 
       - name: Instalar em modo silencioso
+        timeout-minutes: 5
         run: |
           $p = Start-Process $env:SETUP -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=install.log' -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content install.log; throw "Instalação falhou ($($p.ExitCode))" }
@@ -58,6 +63,7 @@ jobs:
           "OK  pasta de configuração criada e vazia"
 
       - name: Janelas sem configuração
+        timeout-minutes: 5
         run: .\instalador\testes\teste-janelas.ps1 -Exe "$env:ProgramFiles\SRGMEE\SRGMEE.Desktop.exe" -Modo SemConfiguracao -Capturas capturas\1-sem-configuracao
 
       - name: Instalar MySQL e criar a base de dados
@@ -88,9 +94,11 @@ jobs:
           & $mysql -u root -e "ALTER USER 'srgmee_app'@'localhost' IDENTIFIED BY 'teste_windows_1';"
 
       - name: Janelas com base de dados (professor e administrador)
+        timeout-minutes: 10
         run: .\instalador\testes\teste-janelas.ps1 -Exe "$env:ProgramFiles\SRGMEE\SRGMEE.Desktop.exe" -Modo Completo -Capturas capturas\2-completo
 
       - name: Desinstalar
+        timeout-minutes: 5
         run: |
           $p = Start-Process "$env:ProgramFiles\SRGMEE\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
           Start-Sleep -Seconds 5

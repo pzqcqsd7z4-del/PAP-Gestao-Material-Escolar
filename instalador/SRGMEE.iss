@@ -79,7 +79,7 @@ begin
     'Ligação à base de dados',
     'Servidor MySQL onde foi criada a base de dados srgmee.',
     'Use os dados definidos ao correr os scripts da pasta database. A palavra-passe é a do utilizador srgmee_app (script 04). ' +
-    'Pode alterar estes dados mais tarde no atalho «SRGMEE - configurar ligação à base de dados».');
+    'Se ainda não tem a palavra-passe, deixe-a em branco. Pode alterar estes dados mais tarde no atalho «SRGMEE - configurar ligação à base de dados».');
   DbPage.Add('Servidor:', False);
   DbPage.Add('Porta:', False);
   DbPage.Add('Base de dados:', False);
@@ -108,12 +108,16 @@ var
   I, Port: Integer;
 begin
   Result := True;
-  if CurPageID <> DbPage.ID then Exit;
+  { Numa instalação silenciosa ninguém pode corrigir os campos: não validar, }
+  { senão o instalador ficaria a repetir a página para sempre.              }
+  if (CurPageID <> DbPage.ID) or WizardSilent then Exit;
 
-  for I := 0 to 4 do
+  { A palavra-passe (campo 4) pode ficar em branco: nesse caso não se grava }
+  { a configuração e a aplicação explica no ecrã de entrada o que falta.    }
+  for I := 0 to 3 do
     if Trim(DbPage.Values[I]) = '' then
     begin
-      MsgBox('Preencha todos os campos.', mbError, MB_OK);
+      MsgBox('Preencha o servidor, a porta, a base de dados e o utilizador.', mbError, MB_OK);
       Result := False;
       Exit;
     end;
@@ -141,8 +145,8 @@ var
 begin
   if CurStep <> ssPostInstall then Exit;
   if FileExists(ConfigPath) then Exit;
-  { Numa instalação silenciosa sem palavra-passe não se escreve nada: }
-  { a aplicação explica no ecrã de entrada o que falta configurar.   }
+  { Sem palavra-passe (por exemplo, numa instalação silenciosa) não se escreve }
+  { nada: a aplicação explica no ecrã de entrada o que falta configurar.      }
   if DbPage.Values[4] = '' then Exit;
 
   SetArrayLength(Lines, 5);

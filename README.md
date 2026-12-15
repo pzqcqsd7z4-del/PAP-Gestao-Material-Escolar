@@ -52,6 +52,35 @@ Se já tinha criado a base de dados numa versão anterior, corra de novo os scri
 
 Se a ligação falhar, o ecrã de entrada mostra o motivo (ficheiro em falta, MySQL desligado, palavra-passe errada, base de dados por criar).
 
+## Instalador para Windows
+
+Para instalar num PC da escola sem Visual Studio. O instalador já inclui o .NET; só é preciso o MySQL (no mesmo PC ou num servidor da escola).
+
+**Gerar o instalador** (uma vez, num PC com o .NET 8 SDK):
+```powershell
+winget install JRSoftware.InnoSetup
+.\instalador\publicar.ps1
+```
+O resultado fica em `instalador\saida\SRGMEE-Setup-1.0.0.exe` (cerca de 70 MB).
+
+**Instalar:**
+1. Criar a base de dados com os scripts 01 a 05 (ver acima). O instalador também copia os scripts para `C:\Program Files\SRGMEE\database`.
+2. Correr `SRGMEE-Setup-1.0.0.exe`. O instalador pede o servidor MySQL, a porta, a base de dados, o utilizador (`srgmee_app`) e a palavra-passe.
+3. A ligação fica gravada em `C:\ProgramData\SRGMEE\appsettings.local.json`, partilhada por todos os utilizadores do PC. Para a mudar depois: menu Iniciar → **SRGMEE - configurar ligação à base de dados**.
+
+Se deixar a palavra-passe em branco, o instalador não cria a configuração; a aplicação explica no ecrã de entrada o que falta. Ao reinstalar ou atualizar, a configuração existente é mantida. Ao desinstalar, a configuração fica no disco de propósito; pode apagar a pasta `C:\ProgramData\SRGMEE` à mão.
+
+A aplicação procura `appsettings.local.json` primeiro na pasta dela e depois em `C:\ProgramData\SRGMEE`.
+
+**Teste automático no Windows.** A cada envio para o GitHub, o GitHub Actions (`.github/workflows/windows.yml`) faz o seguinte num Windows:
+- compila e gera o instalador;
+- instala-o em modo silencioso;
+- instala o MySQL e corre todos os testes;
+- abre a aplicação e percorre as janelas (`instalador/testes/teste-janelas.ps1`): entrada, catálogo, leitor + carrinho, envio do pedido, aprovação pelo administrador, equipamentos, utilizadores e movimentos;
+- desinstala.
+
+O instalador gerado e as capturas de ecrã de cada passo ficam em **Actions → execução → Artifacts**.
+
 ## Leitor de códigos de barras
 
 Qualquer leitor USB que funcione como teclado (HID) serve, sem instalar nada:
@@ -87,6 +116,9 @@ SRGMEE.Desktop/          Aplicação WPF
   MainWindow.Carrinho.cs Leitor de códigos de barras e carrinho
   PromptDialog.cs        Janelas para pedir um texto, número ou confirmação
   appsettings.example.json   Modelo da configuração da ligação
+  Recursos/srgmee.ico    Ícone da aplicação
+instalador/              publicar.ps1, SRGMEE.iss (Inno Setup) e teste automático das janelas
+.github/workflows/       Teste automático no Windows (GitHub Actions)
 ```
 
 ## Testes
@@ -104,5 +136,5 @@ dotnet test .\SRGMEE.Data.Testes
 2. ~~Criar a camada de acesso a dados e substituir os dados de demonstração por dados reais~~ (feito: `SRGMEE.Data`).
 3. ~~Permissões por perfil e área do administrador~~ (feito).
 4. ~~Leitor de códigos de barras USB e carrinho~~ (feito).
-5. Testes de utilização no Windows com professores e administradores; correção de erros.
-6. Instalador para Windows.
+5. ~~Instalador para Windows~~ (feito: pasta `instalador/`).
+6. Testes de utilização no Windows com professores e administradores; correção de erros.
