@@ -20,6 +20,12 @@ param(
     [string]$Capturas = ".\capturas"
 )
 $ErrorActionPreference = "Stop"
+trap {
+    Write-Host "::error::Erro inesperado no teste: $($_.Exception.Message) (linha $($_.InvocationInfo.ScriptLineNumber))"
+    try { Captura "erro-inesperado" } catch { }
+    if ($script:processo -and -not $script:processo.HasExited) { $script:processo.Kill() }
+    exit 1
+}
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
 
 $AE = [System.Windows.Automation.AutomationElement]
@@ -141,7 +147,8 @@ function Entrar($email, $palavraPasse) {
     $pw = $script:janela.FindFirst($TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition($AE::IsPasswordProperty, $true)))
     if (-not $pw) { Falhar "Campo de palavra-passe não encontrado" }
     $pw.SetFocus()
-    [System.Windows.Forms.SendKeys]::SendWait($palavraPasse -replace '([+^%~(){}\[\]])', '{$1}')
+    $teclas = $palavraPasse -replace '([+^%~(){}\[\]])', '{$1}'
+    [System.Windows.Forms.SendKeys]::SendWait($teclas)
     Clicar "Entrar"
 }
 
